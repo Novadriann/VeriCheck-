@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>VeriCheck+ — Middleware Audit RME & Coding Pre-Claim</title>
+<link rel="stylesheet" href="/frontend/styles.css">
+</head>
+<body>
+
+<!-- ============ TAMPILAN AWAL / LOGIN ============ -->
+<div id="auth" class="auth">
+ <div class="auth-hero">
+  <div class="logo">V+</div>
+  <h1>VeriCheck+</h1>
+  <p>Middleware audit rekam medis elektronik dan coding sebelum klaim diajukan.</p>
+  <ul class="feat">
+   <li><b>Audit Dokumen RME</b>Memeriksa kelengkapan berkas pendukung klaim langsung dari data pasien di SIMRS.</li>
+   <li><b>Audit Coding</b>Mencocokkan kode diagnosis dan tindakan dengan dokumentasi rekam medis.</li>
+   <li><b>Verifikasi Temuan</b>Meminta petugas terkait melengkapi dokumen dan memantau hingga klaim siap diajukan.</li>
+  </ul>
+ </div>
+ <div class="auth-side">
+  <div class="auth-card">
+   <h2>Masuk</h2>
+   <div class="sub2">RSUD — Unit Kerja Rekam Medis</div>
+   <div class="errbox" id="lgErr" hidden></div>
+   <div class="field"><label for="lgUser">Username</label><input id="lgUser" placeholder="Username" onkeydown="if(event.key==='Enter')doLogin()" autocomplete="username"></div>
+   <div class="field"><label for="lgPass">Kata sandi</label><div class="pw"><input id="lgPass" type="password" placeholder="Kata sandi" onkeydown="if(event.key==='Enter')doLogin()" autocomplete="current-password"><button type="button" onclick="togglePw()" id="pwBtn">Lihat</button></div></div>
+   <button class="btn primary w100" type="button" id="lgBtn" onclick="doLogin()">Masuk</button>
+   <div class="auth-foot">VeriCheck+ · Middleware Audit Pre-Claim</div>
+  </div>
+ </div>
+</div>
+
+<div class="app" id="app" hidden>
+<div class="scrim" onclick="toggleSide()"></div>
+<aside class="side" id="side">
+ <div class="brand"><b>VeriCheck+</b><span>MIDDLEWARE AUDIT PRE-CLAIM</span></div>
+ <nav class="nav" id="nav"></nav>
+ <div class="side-foot"><b id="sfName"></b><span id="sfRole"></span></div>
+</aside>
+
+<main class="main" id="main">
+<header class="top">
+ <button class="icon-btn" onclick="toggleSide()" aria-label="Buka atau tutup sidebar" title="Buka/tutup sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+ <div class="ttl"><b>VeriCheck+ PRE-CLAIM</b><small>Pemeriksaan RME dan coding sebelum pengajuan klaim</small></div>
+ <div class="sp"></div>
+ <div class="rel"><button class="icon-btn" id="bellBtn" onclick="toggleBell(event)" aria-label="Notifikasi" title="Notifikasi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="dot" id="bellN" hidden></span></button>
+  <div class="dd bell-dd" id="bellDD" hidden></div></div>
+ <div class="rel"><button class="userchip" onclick="toggleUserMenu(event)"><span class="av" id="uAv"></span><span><b id="uName"></b><small id="uRole"></small></span></button>
+  <div class="dd" id="userDD" hidden><button class="it" onclick="closeDD();go('akun')">Pengaturan Akun</button><div class="sep"></div><button class="it" onclick="logout()">Keluar</button></div></div>
+</header>
+
+<!-- DASHBOARD -->
+<section id="dashboard" class="page active">
+ <div class="head"><div class="hl"><button class="btn back" onclick="back()">‹ Kembali</button><h1>Dashboard</h1></div>
+  <div class="period"><label>Periode</label><input type="date" id="dash-from" onchange="renderDash()"><span class="muted">–</span><input type="date" id="dash-to" onchange="renderDash()"><button class="x" onclick="resetPeriod('dash',renderDash)">Reset</button></div></div>
+ <div class="grid g4" id="dashKpi"></div>
+ <div class="grid g3" style="margin-top:16px">
+  <div class="card"><div class="section-title">Status Audit</div><div id="chStatusAudit"></div></div>
+  <div class="card"><div class="section-title">Status Pemeriksaan</div><div id="chStatusPeriksa"></div></div>
+  <div class="card"><div class="section-title">Status Tindak Lanjut Temuan</div><div id="chStatusTemuan"></div></div>
+ </div>
+ <div class="grid g2" style="margin-top:16px">
+  <div class="card"><div class="section-title">Jenis Temuan</div><div id="chJenis"></div></div>
+  <div class="card"><div class="section-title">Akar Masalah yang Tercatat</div><div id="chRoot"></div></div>
+ </div>
+</section>
+
+<!-- DATA PASIEN -->
+<section id="data" class="page">
+ <div class="head"><div class="hl"><button class="btn back" onclick="back()">‹ Kembali</button><h1>Data Pasien</h1></div></div>
+ <div class="toolbar">
+  <input type="text" id="dSearch" placeholder="Cari No. RM / nama / No. SEP / DPJP" oninput="PG.data=1;renderData()">
+  <select id="dJenis" onchange="PG.data=1;renderData()"><option value="">Semua pelayanan</option><option value="RJTL">Rawat Jalan</option><option value="RITL">Rawat Inap</option></select>
+  <select id="dStatus" onchange="PG.data=1;renderData()"><option value="">Semua status audit</option><option>Belum Diaudit</option><option>Dalam Audit</option><option>Selesai Audit</option></select>
+  <select id="dVerif" onchange="PG.data=1;renderData()"><option value="">Semua status verifikasi</option><option>Belum Ditindaklanjuti</option><option>Dalam Proses</option><option>Perlu Dicek</option><option>Selesai</option><option>Tanpa Temuan</option></select>
+  <div class="period"><label>Periode</label><input type="date" id="data-from" onchange="PG.data=1;renderData()"><span class="muted">–</span><input type="date" id="data-to" onchange="PG.data=1;renderData()"><button class="x" onclick="resetPeriod('data',renderData)">Reset</button></div>
+ </div>
+ <div class="card"><div class="table-wrap"><table class="table"><thead><tr><th>Tanggal Kunjungan</th><th>No. RM</th><th>Nama</th><th>No. SEP</th><th>Jenis Pelayanan</th><th>DPJP</th><th>Status Audit</th><th>Status Verifikasi</th><th>Aksi</th></tr></thead><tbody id="dataBody"></tbody></table></div><div id="dataPager" class="pager"></div></div>
+</section>
+
+<!-- AUDIT RME -->
+<section id="audit-rm" class="page">
+ <div class="head"><div class="hl"><button class="btn back" onclick="back()">‹ Kembali</button><h1>Audit Dokumen RME</h1></div><button class="btn" onclick="openPick('rm')">Pilih Data RME</button></div>
+ <div class="split-audit">
+  <div class="rme-pane" id="rmLeft"></div>
+  <div class="instrument-pane locked" id="rmRight">
+   <div class="pane-head sticky-info"><div><h3>Instrumen Audit Dokumen RME</h3></div><span class="badge b-info" id="rmBadge">Belum dipilih</span></div>
+   <div class="tabs" id="rmTabs"></div>
+   <div class="instrument-scroll"><div class="pane-body" id="rmBody"></div></div>
+   <div class="instrument-actions"><div id="rmSum"></div><div class="btns" id="rmBtns"></div></div>
+  </div>
+ </div>
+</section>
+
+<!-- AUDIT CODING -->
+<section id="audit-code" class="page">
+ <div class="head"><div class="hl"><button class="btn back" onclick="back()">‹ Kembali</button><h1>Audit Coding</h1></div><button class="btn" onclick="openPick('code')">Pilih Data RME</button></div>
+ <div class="split-audit">
+  <div class="rme-pane" id="codeLeft"></div>
+  <div class="instrument-pane locked" id="codeRight">
+   <div class="pane-head sticky-info"><div><h3>Instrumen Audit Coding</h3></div><span class="badge b-info">22 indikator</span></div>
+   <div class="instrument-scroll"><div class="pane-body" id="codeBody"></div></div>
+   <div class="instrument-actions"><div id="codeSum"></div><div class="btns" id="codeBtns"></div></div>
+  </div>
+ </div>
+</section>
+
+<!-- RME VIEW -->
+<section id="rme-view" class="page">
+ <div class="head"><div class="hl"><button class="btn back" onclick="back()">‹ Kembali</button><h1>Rekam Medis Elektronik</h1></div></div>
+ <div id="viewCtx"></div>
+ <div class="rme-pane" id="viewLeft"></div>
+</section>
+
+<!-- TEMUAN -->
+<section id="temuan" class="page">
+ <div class="head"><div class="hl"><button class="btn back" onclick="back()">‹ Kembali</button><h1>Temuan & Perbaikan</h1></div></div>
+ <div class="card">
+  <div class="toolbar">
+   <input type="text" id="tSearch" placeholder="Cari No. RM / nama pasien" oninput="PG.tm=1;renderTemuan()">
+   <select id="tJenis" onchange="PG.tm=1;renderTemuan()"><option value="">Semua jenis audit</option><option>Audit Dokumen</option><option>Audit Coding</option></select>
+   <select id="tStatus" onchange="PG.tm=1;renderTemuan()"><option value="">Semua status</option><option>Proses</option><option>Belum</option><option>Selesai</option></select>
+   <div class="period"><label>Periode</label><input type="date" id="tm-from" onchange="PG.tm=1;renderTemuan()"><span class="muted">–</span><input type="date" id="tm-to" onchange="PG.tm=1;renderTemuan()"><button class="x" onclick="resetPeriod('tm',renderTemuan)">Reset</button></div>
+  </div>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Tanggal</th><th>No. RM</th><th>Nama Pasien</th><th>Jenis Audit</th><th>Jumlah Temuan</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="tmBody"></tbody></table></div><div id="tmPager" class="pager"></div>
+ </div>
+</section>
+
+<!-- PERMINTAAN PERBAIKAN (petugas yang ditag) -->
+<section id="perbaikan" class="page">
+ <div class="head"><div class="hl"><button class="btn back" onclick="back()">‹ Kembali</button><h1>Permintaan Perbaikan</h1></div></div>
+ <div class="grid g3" id="pbKpi"></div>
+ <div class="card" style="margin-top:16px">
+  <div class="toolbar">
+   <input type="text" id="pSearch" placeholder="Cari No. RM / nama / temuan" oninput="PG.pb=1;renderPerbaikan()">
+   <select id="pStatus" onchange="PG.pb=1;renderPerbaikan()"><option value="">Semua status</option><option value="minta">Perlu dilengkapi</option><option value="tunggu">Menunggu verifikasi</option><option value="selesai">Selesai</option></select>
+  </div>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Tanggal</th><th>No. RM</th><th>Pasien</th><th>Temuan</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="pbBody"></tbody></table></div><div id="pbPager" class="pager"></div>
+ </div>
+</section>
+
+<!-- KESIAPAN KLAIM -->
+<section id="claim" class="page">
+ <div class="head"><div class="hl"><button class="btn back" onclick="back()">‹ Kembali</button><h1>Kesiapan Klaim</h1></div></div>
+ <div class="grid g3" id="clKpi"></div>
+ <div class="card" style="margin-top:16px">
+  <div class="toolbar">
+   <input type="text" id="cSearch" placeholder="Cari No. RM" oninput="PG.cl=1;renderClaim()">
+   <div class="period"><label>Periode</label><input type="date" id="cl-from" onchange="PG.cl=1;renderClaim()"><span class="muted">–</span><input type="date" id="cl-to" onchange="PG.cl=1;renderClaim()"><button class="x" onclick="resetPeriod('cl',renderClaim)">Reset</button></div>
+  </div>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Tanggal</th><th>No. RM</th><th>Audit RME</th><th>Audit Koding</th><th>Temuan Aktif</th><th>Kesiapan</th><th>Status Klaim</th></tr></thead><tbody id="clBody"></tbody></table></div><div id="clPager" class="pager"></div>
+ </div>
+</section>
+
+<!-- LAPORAN -->
+<section id="laporan" class="page">
+ <div class="head"><div class="hl"><button class="btn back" onclick="back()">‹ Kembali</button><h1>Laporan Audit</h1></div><button class="btn primary" onclick="openExport()">Cetak Laporan</button></div>
+ <div class="card"><div class="grid g3">
+  <div class="field"><label>Periode</label><select id="lpPeriode" onchange="renderLaporan()"><option value="">Semua periode</option><option value="2026-11">November 2026</option><option value="2026-10">Oktober 2026</option><option value="2026-09">September 2026</option></select></div>
+  <div class="field"><label>Jenis audit</label><select id="lpAudit" onchange="renderLaporan()"><option value="">Semua</option><option>Audit Dokumen</option><option>Audit Coding</option></select></div>
+  <div class="field"><label>Jenis pelayanan</label><select id="lpJenis" onchange="renderLaporan()"><option value="">Semua</option><option value="RJTL">Rawat Jalan</option><option value="RITL">Rawat Inap</option></select></div>
+ </div>
+ <div class="section-title" style="margin-top:6px">Ringkasan per Periode</div>
+ <div class="table-wrap"><table class="table"><thead><tr><th>Periode</th><th>Data pasien</th><th>Audit RME</th><th>Audit coding</th><th>Temuan</th><th>Temuan aktif</th><th>Siap klaim</th></tr></thead><tbody id="lpBody"></tbody></table></div></div>
+ <div class="card" id="lpRekapCard" style="margin-top:16px"><div class="section-title">Rekapitulasi Temuan Audit Coding</div>
+ <div class="table-wrap"><table class="table"><thead><tr><th>Kategori</th><th>Ada</th><th>Tidak</th></tr></thead><tbody id="lpRekap"></tbody></table></div></div>
+ <div class="card" style="margin-top:16px"><div class="section-title">Temuan per Jenis</div>
+ <div class="table-wrap"><table class="table"><thead><tr><th>Jenis temuan</th><th>Jumlah</th><th>Belum selesai</th></tr></thead><tbody id="lpKat"></tbody></table></div></div>
+</section>
+
+<!-- NOTIFIKASI -->
+<section id="notif" class="page">
+ <div class="head"><div class="hl"><button class="btn back" onclick="back()">‹ Kembali</button><h1>Notifikasi</h1></div><button class="btn" onclick="readAll()">Tandai semua dibaca</button></div>
+ <div class="card">
+  <div class="toolbar"><select id="nFilter" onchange="renderNotif()"><option value="">Semua notifikasi</option><option value="unread">Belum dibaca</option></select></div>
+  <div id="nList"></div>
+ </div>
+</section>
+
+<!-- PENGGUNA & AKUN -->
+<section id="akun" class="page">
+ <div class="head"><div class="hl"><button class="btn back" onclick="back()">‹ Kembali</button><h1>Pengguna & Akun</h1></div><div id="accAct"></div></div>
+ <div class="tabs2" id="accTabs"></div>
+ <div id="accBody"></div>
+</section>
+</main>
+</div>
+
+<!-- Modal pilih RME -->
+<div id="pickModal" class="modal"><div class="modal-box">
+ <div class="modal-head"><h3>Pilih Data RME</h3><button class="btn" onclick="closeModal('pickModal')">Tutup</button></div>
+ <div class="toolbar">
+  <input type="text" id="pkSearch" placeholder="Cari No. RM / nama / No. SEP" oninput="PG.pk=1;renderPick()">
+  <select id="pkJenis" onchange="PG.pk=1;renderPick()"><option value="">Semua pelayanan</option><option value="RJTL">Rawat Jalan</option><option value="RITL">Rawat Inap</option></select>
+  <select id="pkStatus" onchange="PG.pk=1;renderPick()"><option value="">Semua status</option><option value="belum">Belum diaudit</option><option value="sudah">Sudah diaudit</option></select>
+ </div>
+ <div class="table-wrap"><table class="table"><thead><tr><th>Tanggal Kunjungan</th><th>No. RM</th><th>Nama</th><th>Pelayanan</th><th>DPJP</th><th>Status</th><th></th></tr></thead><tbody id="pkBody"></tbody></table></div><div id="pkPager" class="pager"></div>
+</div></div>
+
+<div id="tlModal" class="modal"><div class="modal-box md" id="tlBox"></div></div>
+<div id="usrModal" class="modal"><div class="modal-box sm" id="usrBox"></div></div>
+<div id="rkModal" class="modal"><div class="modal-box lg" id="rkBox"></div></div>
+<div id="exModal" class="modal"><div class="modal-box sm"><div class="modal-head"><h3>Cetak Laporan</h3><button class="btn" onclick="closeModal('exModal')">Tutup</button></div><div class="exg"><button class="exb" onclick="exportReport('pdf')"><b>PDF</b><small>.pdf</small></button><button class="exb" onclick="exportReport('xlsx')"><b>Excel</b><small>.xlsx</small></button></div></div></div>
+<div id="okModal" class="modal"><div class="modal-box sm" id="okBox"></div></div>
+<div id="toast" class="toast"></div>
+
+<script type="module" src="/frontend/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+{"name":"vericheck-next","version":"1.0.0","private":true,"type":"module","engines":{"node":"24.x"},"scripts":{"dev":"next dev","build":"next build","start":"next start"},"dependencies":{"next":"16.5.3","react":"^19","react-dom":"^19","@neondatabase/serverless":"^1.0.2"}}
